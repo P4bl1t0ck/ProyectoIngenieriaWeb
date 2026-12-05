@@ -1,0 +1,15 @@
+# service.yml
+# El Service es el "mesero": una puerta fija para llegar a los Pods,
+# aunque los Pods se creen, se borren o cambien de IP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-web-service
+spec:
+  type: NodePort                # Abre un puerto en el nodo para entrar desde tu compu
+  selector:
+    app: app-web                # Manda el tráfico a los Pods con la etiqueta app=app-web
+  ports:
+    - port: 80                  # Puerto del Service dentro del clúster
+      targetPort: 80            # Puerto del contenedor (debe ser igual al containerPort del Deployment)
+      nodePort: 30080           # Puerto por el que entras desde afuera (rango permitido: 30000-32767)

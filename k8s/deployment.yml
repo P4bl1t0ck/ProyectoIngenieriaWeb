@@ -1,0 +1,31 @@
+# deployment.yml
+# El Deployment es el "jefe de cocina": dice qué app correr y cuántas copias (Pods) mantener vivas.
+# Si un Pod se cae, Kubernetes crea otro para volver al número pedido.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-web                 # Nombre del Deployment (lo usa el HPA para encontrarlo)
+  labels:
+    app: app-web                # Etiqueta del propio Deployment
+spec:
+  replicas: 2                   # Empieza con 2 copias de la app (luego el HPA puede subir a 5)
+  selector:
+    matchLabels:
+      app: app-web              # "Yo administro los Pods que tengan la etiqueta app=app-web"
+  template:                     # Molde con el que se crea cada Pod
+    metadata:
+      labels:
+        app: app-web            # Cada Pod nace con esta etiqueta; debe coincidir con el selector de arriba
+    spec:
+      containers:
+        - name: app-web
+          image: nginx:1.27     # Imagen web lista para usar (luego puedes cambiarla por la de tu Laravel)
+          ports:
+            - containerPort: 80 # Puerto donde escucha la app dentro del contenedor
+          resources:
+            requests:           # Lo MÍNIMO que se le reserva al Pod
+              cpu: "100m"       # 100 milicores = 0.1 de un núcleo. El HPA calcula el 50% sobre ESTE valor
+              memory: "64Mi"
+            limits:             # Lo MÁXIMO que puede usar el Pod
+              cpu: "200m"
+              memory: "128Mi"

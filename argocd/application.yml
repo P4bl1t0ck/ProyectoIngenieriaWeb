@@ -1,0 +1,31 @@
+# argocd/application.yml
+# Le dice a Argo CD: "vigila este repo de GitHub, en esta carpeta, y aplícalo en el clúster".
+# Va FUERA de la carpeta k8s/ para que Argo CD no se administre a sí mismo.
+# Se aplica UNA sola vez con: kubectl apply -f argocd/application.yml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-web
+  namespace: argocd             # Las Applications de Argo CD viven en el namespace argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/P4bl1t0ck/ProyectoIngenieriaWeb.git   # <-- revisa que sea la URL de TU repo
+    targetRevision: HEAD        # La última versión de la rama principal
+    path: k8s                   # Carpeta donde están los 3 YAML
+  destination:
+    server: https://kubernetes.default.svc   # El mismo clúster donde está instalado Argo CD
+    namespace: default
+  syncPolicy:
+    automated:                  # Automated Sync: aplica solo cada cambio que subas a Git
+      prune: true               # Si borras un YAML del repo, borra ese recurso del clúster
+      selfHeal: true            # Si alguien cambia algo a mano en el clúster, lo regresa a lo que dice Git
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  # Importante: el HPA cambia el número de réplicas. Sin esto, Argo CD vería "replicas: 2" en Git,
+  # pensaría que algo está mal y bajaría los Pods otra vez (pelea entre Argo CD y el HPA).
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

@@ -1,0 +1,21 @@
+# hpa.yml
+# El HPA (Horizontal Pod Autoscaler) es el "gerente": si hay mucha gente (mucho CPU),
+# contrata más cocineros (sube réplicas); si baja la carga, los despide (baja réplicas).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: app-web-hpa
+spec:
+  scaleTargetRef:               # A quién escala
+    apiVersion: apps/v1
+    kind: Deployment
+    name: app-web               # Debe ser EXACTAMENTE el nombre del Deployment
+  minReplicas: 2                # Nunca menos de 2 Pods
+  maxReplicas: 5                # Nunca más de 5 Pods
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # Si el promedio de CPU pasa del 50% del "request" (50m), agrega Pods
