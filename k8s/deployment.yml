@@ -24,7 +24,7 @@ spec:
             - containerPort: 80 # Puerto donde escucha la app dentro del contenedor
           resources:
             requests:           # Lo MÍNIMO que se le reserva al Pod
-              cpu: "100m"       # 100 milicores = 0.1 de un núcleo. El HPA calcula el 50% sobre ESTE valor
+              cpu: "50m"       # 100 milicores = 0.1 de un núcleo. El HPA calcula el 50% sobre ESTE valor
               memory: "64Mi"
             limits:             # Lo MÁXIMO que puede usar el Pod
               cpu: "200m"
