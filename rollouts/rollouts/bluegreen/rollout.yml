@@ -1,0 +1,35 @@
+# bluegreen/rollout.yml
+# Blue-Green: hay DOS ambientes completos.
+# Analogía: dos cocinas. Los clientes comen de la cocina "activa" (blue).
+# La nueva versión se prepara en la otra cocina (green) y solo la prueba el "catador" (preview).
+# Cuando apruebas, cambias a TODOS los clientes de cocina de un solo golpe.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: app-bluegreen
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: app-bluegreen
+  template:
+    metadata:
+      labels:
+        app: app-bluegreen
+    spec:
+      containers:
+        - name: app
+          image: argoproj/rollouts-demo:blue   # v1 = azul. La v2 será :yellow
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+  strategy:
+    blueGreen:
+      activeService: app-bluegreen-active    # Lo que ven los usuarios
+      previewService: app-bluegreen-preview  # Donde se prueba la versión nueva
+      autoPromotionEnabled: false            # Promoción MANUAL: no cambia hasta que hagas promote
+      scaleDownDelaySeconds: 30              # Deja viva la versión vieja 30 s por si hay que volver

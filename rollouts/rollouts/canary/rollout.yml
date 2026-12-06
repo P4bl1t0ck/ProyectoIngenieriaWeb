@@ -1,0 +1,40 @@
+# canary/rollout.yml
+# Un Rollout es como un Deployment, pero cambia la versión DE A POQUITO.
+# Analogía: en vez de cambiar la receta a todos los cocineros de golpe,
+# primero 1 de cada 5 cocina con la receta nueva; si nadie se queja, sigue.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout                     # <-- Rollout en lugar de Deployment
+metadata:
+  name: app-canary
+spec:
+  replicas: 5                     # 5 Pods: así cada 20% = 1 Pod exacto
+  revisionHistoryLimit: 3         # Guarda las últimas versiones para poder hacer rollback
+  selector:
+    matchLabels:
+      app: app-canary
+  template:
+    metadata:
+      labels:
+        app: app-canary
+    spec:
+      containers:
+        - name: app
+          image: argoproj/rollouts-demo:blue   # v1 = azul. La v2 será :yellow (amarillo)
+          ports:
+            - containerPort: 8080              # rollouts-demo escucha en el 8080
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+  strategy:
+    canary:
+      steps:
+        - setWeight: 20           # 20% de los Pods con la versión nueva
+        - pause: {}               # Pausa SIN tiempo: espera tu promoción manual (promote)
+        - setWeight: 40
+        - pause: { duration: 2m } # Pausa de 2 min para validar antes de seguir solo
+        - setWeight: 60
+        - pause: { duration: 2m }
+        - setWeight: 80
+        - pause: {}               # Última revisión manual antes del 100%
+        # Al terminar los pasos, pasa al 100% con la versión nueva
