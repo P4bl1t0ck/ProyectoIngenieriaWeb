@@ -1,0 +1,49 @@
+# grafana/deployment.yml
+# Deployment = el "jefe" que dice: "quiero 2 copias de Grafana funcionando siempre".
+# Él crea un ReplicaSet, y el ReplicaSet es el "capataz" que cuenta los Pods:
+# si falta uno, crea otro; si sobra, lo borra.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  labels:
+    app: grafana
+spec:
+  replicas: 2                        # El ReplicaSet mantendrá siempre 2 Pods
+  revisionHistoryLimit: 5            # Guarda ReplicaSets viejos para poder volver atrás (rollback)
+  selector:
+    matchLabels:
+      app: grafana                   # El ReplicaSet controla los Pods con esta etiqueta
+  strategy:
+    type: RollingUpdate              # Al actualizar, cambia los Pods de a poco, sin apagar todo
+    rollingUpdate:
+      maxUnavailable: 0              # Nunca baja de 2 Pods listos durante la actualización
+      maxSurge: 1                    # Puede crear 1 Pod extra temporal mientras cambia
+  template:                          # Molde de cada Pod
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.3.0   # Versión fija (luego probamos actualizar a 11.4.0)
+          ports:
+            - containerPort: 3000         # Grafana escucha en el puerto 3000
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: "admin"
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: "admin123"           # Solo para el laboratorio; en producción iría en un Secret
+          readinessProbe:                 # Kubernetes solo manda tráfico cuando Grafana responde "estoy listo"
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
